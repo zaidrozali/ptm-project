@@ -1,17 +1,18 @@
 'use client'
 
-import { useState, useMemo } from 'react';
-import { StateCode } from '@/lib/types';
+import { useState, useMemo, useEffect } from 'react';
+import { StateCode, Project } from '@/lib/types';
 import MalaysiaMap from '@/components/map/MalaysiaMap';
 import ProjectList from '@/components/projects/ProjectList';
 import ProjectSearch from '@/components/projects/ProjectSearch';
 import ProjectFilters, { FilterOptions } from '@/components/projects/ProjectFilters';
-import { projects } from '@/lib/data/projects';
 import { getStateName } from '@/lib/data/states';
 import { exportToCSV, exportToJSON } from '@/lib/utils/export';
-import { MapPin, Download } from 'lucide-react';
+import { MapPin, Download, Loader2 } from 'lucide-react';
 
 export default function Home() {
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [loading, setLoading] = useState(true);
   const [selectedState, setSelectedState] = useState<StateCode | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [filters, setFilters] = useState<FilterOptions>({
@@ -24,6 +25,25 @@ export default function Home() {
     dateTo: '',
   });
   const [showExportMenu, setShowExportMenu] = useState(false);
+
+  // Fetch projects from API
+  useEffect(() => {
+    async function fetchProjects() {
+      try {
+        setLoading(true);
+        const response = await fetch('/api/projects');
+        if (!response.ok) throw new Error('Failed to fetch projects');
+        const data = await response.json();
+        setProjects(data);
+      } catch (error) {
+        console.error('Error fetching projects:', error);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchProjects();
+  }, []);
 
   // Apply all filters
   const filteredProjects = useMemo(() => {
@@ -83,7 +103,7 @@ export default function Home() {
     }
 
     return filtered;
-  }, [searchQuery, selectedState, filters]);
+  }, [searchQuery, selectedState, filters, projects]);
 
   const handleExport = (format: 'csv' | 'json') => {
     const timestamp = new Date().toISOString().split('T')[0];
@@ -97,6 +117,17 @@ export default function Home() {
 
     setShowExportMenu(false);
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-slate-50 flex items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="w-12 h-12 text-blue-600 animate-spin mx-auto mb-4" />
+          <p className="text-gray-600 font-medium">Loading projects...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-slate-50">

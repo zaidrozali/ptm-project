@@ -39,52 +39,99 @@ Open [http://localhost:3000](http://localhost:3000)
 
 ## 📖 How to Use
 
+### User Interface
 1. **Browse Projects** - View all projects on the dashboard
 2. **Search** - Use the search bar to find specific projects
 3. **Filter** - Click "Filters" to narrow by type, status, budget, date
 4. **Click States** - Click any state on the map to filter by location
 5. **View Details** - Click a project card to see full information
-6. **Export** - Click "Export" to download filtered results
+6. **Export** - Click "Export" to download filtered results as CSV/JSON
+
+### Admin Panel
+1. **Access Admin** - Click "Admin" button in navbar or visit `/admin`
+2. **Add Project** - Click "Add Project" to create new entries
+3. **Edit Project** - Click edit icon to modify existing projects
+4. **Delete Project** - Click trash icon to remove projects
+5. **All changes are saved to the database instantly**
+
+### Database Management
+```bash
+# Seed database with sample data
+npx prisma db seed
+
+# View database in Prisma Studio
+npx prisma studio
+
+# Create new migration after schema changes
+npx prisma migrate dev --name your_migration_name
+```
 
 ## 📁 Project Structure
 
 ```
 malaysia-projects/
-├── app/                    # Next.js app directory
-│   ├── page.tsx           # Home page with map + filters
-│   ├── layout.tsx         # Root layout
-│   └── projects/[id]/     # Dynamic project pages
-├── components/            # React components
-│   ├── map/              # Map components
-│   ├── projects/         # Project components
-│   ├── layout/           # Layout components
-│   └── shared/           # Shared UI components
-├── lib/                   # Utilities and data
-│   ├── data/             # Mock project data
-│   ├── types/            # TypeScript types
-│   └── utils/            # Helper functions
-└── public/               # Static assets
+├── app/                      # Next.js app directory
+│   ├── page.tsx             # Home page with map + filters
+│   ├── layout.tsx           # Root layout
+│   ├── admin/               # Admin panel
+│   │   └── page.tsx         # CRUD operations interface
+│   ├── projects/[id]/       # Dynamic project pages
+│   └── api/                 # API routes
+│       └── projects/        # Project endpoints
+│           ├── route.ts     # GET (all), POST
+│           ├── [id]/        # Single project operations
+│           │   └── route.ts # GET, PUT, DELETE
+│           └── stats/       # Statistics endpoint
+│               └── route.ts
+├── components/              # React components
+│   ├── map/                # Map components
+│   ├── projects/           # Project components
+│   ├── layout/             # Layout components
+│   └── shared/             # Shared UI components
+├── lib/                     # Utilities and data
+│   ├── data/               # Reference data (states, map paths)
+│   ├── types/              # TypeScript types
+│   ├── utils/              # Helper functions
+│   └── prisma.ts           # Prisma client instance
+├── prisma/                  # Database files
+│   ├── schema.prisma       # Database schema
+│   ├── migrations/         # Database migrations
+│   ├── seed.ts             # Database seeding script
+│   └── dev.db              # SQLite database file
+└── public/                  # Static assets
 ```
 
 ## 🔧 Configuration
 
 ### Adding New Projects
 
-Edit `lib/data/projects.ts`:
+**Via Admin Panel (Recommended):**
+1. Visit [http://localhost:3000/admin](http://localhost:3000/admin)
+2. Click "Add Project" button
+3. Fill in the form with project details
+4. Click "Create" to save to database
 
-```typescript
-{
-  id: 'new-001',
-  name: 'New Project Name',
-  type: 'construction',  // or 'machinery'
-  state: 'SGR',          // State code
-  location: 'Kuala Lumpur',
-  description: 'Project description...',
-  startDate: '2024-01-01',
-  status: 'ongoing',     // 'planning' | 'ongoing' | 'completed'
-  budget: 50000000,
-  contractor: 'Company Name'
-}
+**Via Database Seed:**
+Edit `prisma/seed.ts` and run:
+```bash
+npx prisma db seed
+```
+
+**Via API:**
+```bash
+curl -X POST http://localhost:3000/api/projects \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "New Project",
+    "type": "construction",
+    "state": "SGR",
+    "location": "Kuala Lumpur",
+    "description": "Project description",
+    "startDate": "2024-01-01",
+    "status": "ongoing",
+    "budget": 50000000,
+    "contractor": "Company Name"
+  }'
 ```
 
 ### Malaysian States Covered
@@ -106,16 +153,26 @@ Edit `lib/data/projects.ts`:
 | SBH | Sabah | East Malaysia |
 | SWK | Sarawak | East Malaysia |
 
-## 🎯 Future Enhancements
+## 🎯 Backend & Database
 
-### Backend (To-Do)
-- [ ] PostgreSQL + Prisma database
-- [ ] API routes for CRUD operations
-- [ ] User authentication
-- [ ] Admin panel
+### Implemented ✅
+- ✅ **SQLite Database** - Prisma ORM with SQLite (easily switchable to PostgreSQL)
+- ✅ **API Routes** - Full REST API for CRUD operations
+- ✅ **Admin Panel** - Complete project management interface at `/admin`
+- ✅ **Database Seeding** - 20 sample projects across Malaysian states
 
-### Features (To-Do)
-- [ ] Real project images
+### API Endpoints
+- `GET /api/projects` - Fetch all projects with optional filtering
+- `GET /api/projects/[id]` - Get single project
+- `POST /api/projects` - Create new project
+- `PUT /api/projects/[id]` - Update project
+- `DELETE /api/projects/[id]` - Delete project
+- `GET /api/projects/stats` - Get project statistics
+
+### Future Enhancements
+- [ ] User authentication & authorization
+- [ ] PostgreSQL for production
+- [ ] Real project images upload
 - [ ] PDF export with charts
 - [ ] Analytics dashboard
 - [ ] Email notifications
@@ -146,6 +203,11 @@ Edit `lib/data/projects.ts`:
 # Development
 npm run dev
 
+# Database operations
+npx prisma migrate dev        # Run migrations
+npx prisma db seed           # Seed database
+npx prisma studio            # Open database GUI
+
 # Production build
 npm run build
 
@@ -154,6 +216,32 @@ npm start
 
 # Lint
 npm run lint
+```
+
+## 🗄️ Database Information
+
+The application uses **SQLite** for development (via Prisma ORM). The database file is located at `prisma/dev.db`.
+
+### Switching to PostgreSQL
+
+To use PostgreSQL in production:
+
+1. Update `prisma/schema.prisma`:
+```prisma
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+```
+
+2. Update `.env`:
+```
+DATABASE_URL="postgresql://user:password@localhost:5432/dbname"
+```
+
+3. Run migration:
+```bash
+npx prisma migrate dev
 ```
 
 ## 🤝 Contributing
