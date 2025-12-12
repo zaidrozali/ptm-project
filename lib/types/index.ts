@@ -30,6 +30,17 @@ export type ProjectType = 'machinery' | 'construction';
 // Project status
 export type ProjectStatus = 'planning' | 'ongoing' | 'completed';
 
+// Disbursement interface
+export interface Disbursement {
+  id: string;
+  projectId: string;
+  amount: number;
+  disbursementDate: string;
+  description?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 // Project interface
 export interface Project {
   id: string;
@@ -41,13 +52,15 @@ export interface Project {
   startDate: string;
   endDate?: string;
   status: ProjectStatus;
-  budget?: number;
+  budget?: number;         // Total project cost
+  financedAmount?: number; // Amount financed by bank
   contractor?: string;
   imageUrl?: string;
   coordinates?: {
     lat: number;
     lng: number;
   };
+  disbursements?: Disbursement[]; // Disbursement records
 }
 
 // SVG Path data for map

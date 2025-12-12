@@ -2,13 +2,12 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import { StateCode, Project } from '@/lib/types';
-import MalaysiaMap from '@/components/map/MalaysiaMap';
 import ProjectList from '@/components/projects/ProjectList';
 import ProjectSearch from '@/components/projects/ProjectSearch';
 import ProjectFilters, { FilterOptions } from '@/components/projects/ProjectFilters';
 import { getStateName } from '@/lib/data/states';
-import { exportToCSV, exportToJSON } from '@/lib/utils/export';
-import { MapPin, Download, Loader2 } from 'lucide-react';
+import { MapPin, Loader2 } from 'lucide-react';
+import StateProjectChart from '@/components/charts/StateProjectChart';
 
 export default function Home() {
   const [projects, setProjects] = useState<Project[]>([]);
@@ -24,7 +23,6 @@ export default function Home() {
     dateFrom: '',
     dateTo: '',
   });
-  const [showExportMenu, setShowExportMenu] = useState(false);
 
   // Fetch projects from API
   useEffect(() => {
@@ -105,19 +103,6 @@ export default function Home() {
     return filtered;
   }, [searchQuery, selectedState, filters, projects]);
 
-  const handleExport = (format: 'csv' | 'json') => {
-    const timestamp = new Date().toISOString().split('T')[0];
-    const filename = `malaysian-projects-${timestamp}`;
-
-    if (format === 'csv') {
-      exportToCSV(filteredProjects, `${filename}.csv`);
-    } else {
-      exportToJSON(filteredProjects, `${filename}.json`);
-    }
-
-    setShowExportMenu(false);
-  };
-
   if (loading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-slate-50 flex items-center justify-center">
@@ -149,108 +134,8 @@ export default function Home() {
           </div>
         </header>
 
-        {/* Search and Filter Bar */}
-        <div className="max-w-7xl mx-auto mb-8">
-          <div className="bg-white rounded-xl shadow-md p-4 border border-gray-100">
-            <div className="flex flex-col md:flex-row gap-4">
-              <div className="flex-1">
-                <ProjectSearch onSearch={setSearchQuery} />
-              </div>
-              <div className="flex gap-2">
-                <ProjectFilters onFilterChange={setFilters} />
-
-                {/* Export Button */}
-                <div className="relative">
-                  <button
-                    onClick={() => setShowExportMenu(!showExportMenu)}
-                    className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium"
-                  >
-                    <Download className="w-4 h-4" />
-                    Export
-                  </button>
-
-                  {showExportMenu && (
-                    <div className="absolute right-0 top-full mt-2 w-40 bg-white rounded-lg shadow-xl border border-gray-200 py-2 z-50">
-                      <button
-                        onClick={() => handleExport('csv')}
-                        className="w-full text-left px-4 py-2 hover:bg-gray-50 transition-colors"
-                      >
-                        Export as CSV
-                      </button>
-                      <button
-                        onClick={() => handleExport('json')}
-                        className="w-full text-left px-4 py-2 hover:bg-gray-50 transition-colors"
-                      >
-                        Export as JSON
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Results count */}
-            <div className="mt-3 text-sm text-gray-600">
-              Showing <span className="font-semibold">{filteredProjects.length}</span> of{' '}
-              <span className="font-semibold">{projects.length}</span> projects
-            </div>
-          </div>
-        </div>
-
-        {/* Main Content Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-7xl mx-auto">
-          {/* Map Section */}
-          <section className="bg-white rounded-2xl shadow-lg p-6 lg:p-8 border border-gray-100">
-            <div className="mb-6">
-              <h2 className="text-2xl font-semibold text-gray-900 mb-2">
-                Select a State
-              </h2>
-              <p className="text-gray-600 text-sm">
-                Click on any state to view its projects
-              </p>
-            </div>
-            <MalaysiaMap
-              onStateSelect={setSelectedState}
-              selectedState={selectedState}
-            />
-          </section>
-
-          {/* Projects Section */}
-          <section className="bg-white rounded-2xl shadow-lg p-6 lg:p-8 border border-gray-100">
-            <div className="mb-6 flex items-center justify-between">
-              <div>
-                <h2 className="text-2xl font-semibold text-gray-900 mb-2">
-                  {selectedState ? `Projects in ${getStateName(selectedState)}` : 'All Projects'}
-                </h2>
-                <p className="text-gray-600 text-sm">
-                  {selectedState
-                    ? `${filteredProjects.length} project(s) in this state`
-                    : `${filteredProjects.length} project(s) total`
-                  }
-                </p>
-              </div>
-              {selectedState && (
-                <button
-                  onClick={() => setSelectedState(null)}
-                  className="text-sm text-blue-600 hover:text-blue-700 font-medium transition-colors"
-                >
-                  Clear Filter
-                </button>
-              )}
-            </div>
-
-            {/* Scrollable Project List */}
-            <div className="max-h-[600px] overflow-y-auto pr-2 -mr-2 space-y-4">
-              <ProjectList
-                selectedState={null}
-                projects={filteredProjects}
-              />
-            </div>
-          </section>
-        </div>
-
         {/* Stats Section */}
-        <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
+        <div className="mb-8 grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
           <div className="bg-white rounded-xl shadow-md p-6 text-center border border-gray-100">
             <div className="text-3xl font-bold text-blue-600 mb-2">
               {projects.length}
@@ -270,6 +155,76 @@ export default function Home() {
             <div className="text-gray-600 text-sm font-medium">States Covered</div>
           </div>
         </div>
+
+        {/* Search and Filter Bar */}
+        <div className="max-w-7xl mx-auto mb-8">
+          <div className="bg-white rounded-xl shadow-md p-4 border border-gray-100">
+            <div className="flex flex-col md:flex-row gap-4">
+              <div className="flex-1">
+                <ProjectSearch onSearch={setSearchQuery} />
+              </div>
+              <ProjectFilters onFilterChange={setFilters} />
+            </div>
+
+            {/* Results count */}
+            <div className="mt-3 text-sm text-gray-600">
+              Showing <span className="font-semibold">{filteredProjects.length}</span> of{' '}
+              <span className="font-semibold">{projects.length}</span> projects
+            </div>
+          </div>
+        </div>
+
+        {/* Chart Section */}
+        <section className="max-w-7xl mx-auto mb-8">
+          <div className="bg-white rounded-2xl shadow-lg p-6 lg:p-8 border border-gray-100">
+            <div className="mb-6">
+              <h2 className="text-2xl font-semibold text-gray-900 mb-2">
+                Project Distribution by State
+              </h2>
+              <p className="text-gray-600 text-sm">
+                Click any state bar to filter the map and project list below. All active filters apply.
+              </p>
+            </div>
+            <StateProjectChart
+              projects={filteredProjects}
+              selectedState={selectedState}
+              onStateSelect={setSelectedState}
+            />
+          </div>
+        </section>
+
+        {/* Projects Section */}
+        <section className="bg-white rounded-2xl shadow-lg p-6 lg:p-8 border border-gray-100 max-w-7xl mx-auto">
+          <div className="mb-6 flex items-center justify-between">
+            <div>
+              <h2 className="text-2xl font-semibold text-gray-900 mb-2">
+                {selectedState ? `Projects in ${getStateName(selectedState)}` : 'All Projects'}
+              </h2>
+              <p className="text-gray-600 text-sm">
+                {selectedState
+                  ? `${filteredProjects.length} project(s) in this state`
+                  : `${filteredProjects.length} project(s) total`
+                }
+              </p>
+            </div>
+            {selectedState && (
+              <button
+                onClick={() => setSelectedState(null)}
+                className="text-sm text-blue-600 hover:text-blue-700 font-medium transition-colors"
+              >
+                Clear Filter
+              </button>
+            )}
+          </div>
+
+          {/* Project List */}
+          <div className="space-y-4">
+            <ProjectList
+              selectedState={null}
+              projects={filteredProjects}
+            />
+          </div>
+        </section>
       </div>
     </div>
   );

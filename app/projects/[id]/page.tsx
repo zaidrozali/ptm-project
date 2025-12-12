@@ -1,23 +1,29 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { projects } from '@/lib/data/projects';
 import { getStateName } from '@/lib/data/states';
 import { formatBudget, formatDate, getStatusColor, getTypeColor, capitalize } from '@/lib/utils';
-import { ArrowLeft, MapPin, Calendar, DollarSign, Building2, Clock, User, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, MapPin, Calendar, DollarSign, Building2, Clock, User, CheckCircle2, TrendingUp, Wallet } from 'lucide-react';
 
 interface ProjectDetailPageProps {
   params: Promise<{ id: string }>;
 }
 
-export async function generateStaticParams() {
-  return projects.map((project) => ({
-    id: project.id,
-  }));
+async function getProject(id: string) {
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+  const res = await fetch(`${baseUrl}/api/projects/${id}`, {
+    cache: 'no-store',
+  });
+
+  if (!res.ok) {
+    return null;
+  }
+
+  return res.json();
 }
 
 export async function generateMetadata({ params }: ProjectDetailPageProps) {
   const { id } = await params;
-  const project = projects.find(p => p.id === id);
+  const project = await getProject(id);
 
   if (!project) {
     return {
@@ -33,11 +39,13 @@ export async function generateMetadata({ params }: ProjectDetailPageProps) {
 
 export default async function ProjectDetailPage({ params }: ProjectDetailPageProps) {
   const { id } = await params;
-  const project = projects.find(p => p.id === id);
+  const project = await getProject(id);
 
   if (!project) {
     notFound();
   }
+
+  const { financialSummary, disbursements = [] } = project;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-slate-50 py-12">
@@ -186,6 +194,128 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
           )}
         </div>
 
+        {/* Financial Summary */}
+        {(financialSummary?.budget || financialSummary?.financedAmount) && (
+          <div className="bg-white rounded-xl shadow-md p-6 border border-gray-100 mb-8">
+            <h2 className="text-xl font-semibold text-gray-900 mb-6 flex items-center gap-2">
+              <Wallet className="w-5 h-5" />
+              Financial Summary
+            </h2>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              {/* Total Budget */}
+              {financialSummary.budget && (
+                <div className="p-4 rounded-lg bg-blue-50 border border-blue-200">
+                  <p className="text-sm font-medium text-blue-600 mb-1">Total Budget</p>
+                  <p className="text-2xl font-bold text-blue-900">
+                    {formatBudget(financialSummary.budget)}
+                  </p>
+                </div>
+              )}
+
+              {/* Financed Amount */}
+              {financialSummary.financedAmount && (
+                <div className="p-4 rounded-lg bg-green-50 border border-green-200">
+                  <p className="text-sm font-medium text-green-600 mb-1">Bank Financed</p>
+                  <p className="text-2xl font-bold text-green-900">
+                    {formatBudget(financialSummary.financedAmount)}
+                  </p>
+                  {financialSummary.budget && (
+                    <p className="text-xs text-green-600 mt-1">
+                      {Math.round((financialSummary.financedAmount / financialSummary.budget) * 100)}% of total
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* Total Disbursed */}
+              {financialSummary.financedAmount && (
+                <div className="p-4 rounded-lg bg-purple-50 border border-purple-200">
+                  <p className="text-sm font-medium text-purple-600 mb-1">Total Disbursed</p>
+                  <p className="text-2xl font-bold text-purple-900">
+                    {formatBudget(financialSummary.totalDisbursed || 0)}
+                  </p>
+                  <p className="text-xs text-purple-600 mt-1">
+                    {financialSummary.disbursementCount} disbursement{financialSummary.disbursementCount !== 1 ? 's' : ''}
+                  </p>
+                </div>
+              )}
+
+              {/* Remaining */}
+              {financialSummary.remaining !== null && (
+                <div className={`p-4 rounded-lg border ${
+                  (financialSummary.remaining || 0) > 0
+                    ? 'bg-orange-50 border-orange-200'
+                    : 'bg-gray-50 border-gray-200'
+                }`}>
+                  <p className={`text-sm font-medium mb-1 ${
+                    (financialSummary.remaining || 0) > 0 ? 'text-orange-600' : 'text-gray-600'
+                  }`}>
+                    Remaining
+                  </p>
+                  <p className={`text-2xl font-bold ${
+                    (financialSummary.remaining || 0) > 0 ? 'text-orange-900' : 'text-gray-900'
+                  }`}>
+                    {formatBudget(financialSummary.remaining || 0)}
+                  </p>
+                  {financialSummary.financedAmount && (
+                    <p className={`text-xs mt-1 ${
+                      (financialSummary.remaining || 0) > 0 ? 'text-orange-600' : 'text-gray-600'
+                    }`}>
+                      {Math.round(((financialSummary.remaining || 0) / financialSummary.financedAmount) * 100)}% remaining
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Disbursement Timeline */}
+        {disbursements.length > 0 && (
+          <div className="bg-white rounded-xl shadow-md p-6 border border-gray-100 mb-8">
+            <h2 className="text-xl font-semibold text-gray-900 mb-6 flex items-center gap-2">
+              <TrendingUp className="w-5 h-5" />
+              Disbursement History
+            </h2>
+
+            <div className="space-y-4">
+              {disbursements.map((disbursement: any, index: number) => (
+                <div
+                  key={disbursement.id}
+                  className="flex items-start gap-4 p-4 rounded-lg bg-gray-50 border border-gray-200 hover:border-blue-300 transition-colors"
+                >
+                  {/* Amount Badge */}
+                  <div className="flex items-center justify-center w-12 h-12 rounded-lg bg-blue-100 text-blue-600 flex-shrink-0">
+                    <DollarSign className="w-6 h-6" />
+                  </div>
+
+                  <div className="flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-lg font-bold text-gray-900">
+                          {formatBudget(disbursement.amount)}
+                        </p>
+                        <p className="text-sm text-gray-600">
+                          {formatDate(disbursement.disbursementDate)}
+                        </p>
+                      </div>
+                      <span className="text-xs px-2 py-1 bg-blue-100 text-blue-700 rounded-full font-medium">
+                        #{disbursements.length - index}
+                      </span>
+                    </div>
+                    {disbursement.description && (
+                      <p className="text-sm text-gray-700 mt-2">
+                        {disbursement.description}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Status Timeline */}
         <div className="bg-white rounded-xl shadow-md p-6 border border-gray-100">
           <h2 className="text-xl font-semibold text-gray-900 mb-6 flex items-center gap-2">
@@ -242,31 +372,6 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
               </div>
               <p className="text-sm font-medium text-gray-900">Completed</p>
             </div>
-          </div>
-        </div>
-
-        {/* Related Projects */}
-        <div className="mt-8 bg-white rounded-xl shadow-md p-6 border border-gray-100">
-          <h2 className="text-xl font-semibold text-gray-900 mb-4">
-            Other Projects in {getStateName(project.state)}
-          </h2>
-          <div className="space-y-2">
-            {projects
-              .filter(p => p.state === project.state && p.id !== project.id)
-              .slice(0, 3)
-              .map(relatedProject => (
-                <Link
-                  key={relatedProject.id}
-                  href={`/projects/${relatedProject.id}`}
-                  className="block p-4 rounded-lg border border-gray-200 hover:border-blue-300 hover:bg-blue-50 transition-all"
-                >
-                  <p className="font-medium text-gray-900">{relatedProject.name}</p>
-                  <p className="text-sm text-gray-600">{relatedProject.location}</p>
-                </Link>
-              ))}
-            {projects.filter(p => p.state === project.state && p.id !== project.id).length === 0 && (
-              <p className="text-gray-500 text-sm">No other projects in this state</p>
-            )}
           </div>
         </div>
       </div>

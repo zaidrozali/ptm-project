@@ -3,12 +3,14 @@
 import { useState, useEffect } from 'react';
 import { Project, ProjectType, ProjectStatus, StateCode } from '@/lib/types';
 import { malaysianStates } from '@/lib/data/states';
-import { Plus, Edit2, Trash2, X, Save, Loader2 } from 'lucide-react';
+import { Plus, Edit2, Trash2, X, Save, Loader2, Upload } from 'lucide-react';
+import ExcelUploadModal from '@/components/admin/ExcelUploadModal';
 
 export default function AdminPage() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
+  const [showExcelModal, setShowExcelModal] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [formData, setFormData] = useState<Partial<Project>>({});
 
@@ -111,13 +113,22 @@ export default function AdminPage() {
             <h1 className="text-3xl font-bold text-gray-900">Admin Panel</h1>
             <p className="text-gray-600 mt-1">Manage Malaysian Projects</p>
           </div>
-          <button
-            onClick={handleCreate}
-            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
-          >
-            <Plus className="w-5 h-5" />
-            Add Project
-          </button>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setShowExcelModal(true)}
+              className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium"
+            >
+              <Upload className="w-5 h-5" />
+              Import from Excel
+            </button>
+            <button
+              onClick={handleCreate}
+              className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
+            >
+              <Plus className="w-5 h-5" />
+              Add Project
+            </button>
+          </div>
         </div>
 
         {/* Projects Table */}
@@ -376,6 +387,16 @@ export default function AdminPage() {
             </div>
           </div>
         )}
+
+        {/* Excel Upload Modal */}
+        <ExcelUploadModal
+          isOpen={showExcelModal}
+          onClose={() => setShowExcelModal(false)}
+          onSuccess={() => {
+            fetchProjects();
+            setShowExcelModal(false);
+          }}
+        />
       </div>
     </div>
   );

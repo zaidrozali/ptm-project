@@ -102,6 +102,7 @@ export async function POST(request: NextRequest) {
         endDate: body.endDate ? new Date(body.endDate) : null,
         status: body.status,
         budget: body.budget ? parseFloat(body.budget) : null,
+        financedAmount: body.financedAmount ? parseFloat(body.financedAmount) : null,
         contractor: body.contractor || null,
         imageUrl: body.imageUrl || null,
       },
